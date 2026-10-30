@@ -39,6 +39,9 @@ const loadCustomMaterial = () => {
     const plane = new Mesh(
         new PlaneGeometry(1, 1, 10, 100),
         new ShaderMaterial({
+            uniforms: {
+                uTime: { value: 0 },
+            },
             // Applique les transformations de l'objet et la perspective de la caméra.
             vertexShader: `
                 // Attributs déjà fournis par Three.js :
@@ -47,6 +50,7 @@ const loadCustomMaterial = () => {
                 // attribute vec3 normal;
 
                 out vec2 vUv;
+                uniform float uTime;
 
                 #define PI 3.14
 
@@ -55,7 +59,7 @@ const loadCustomMaterial = () => {
                     vUv = uv;
                     vec3 pos = position;
                     // Crée de petites ondulations selon la hauteur du plan.
-                    pos.x += cos(PI * 5.0 * uv.y) * 0.05;
+                    pos.x += cos(uTime + PI * 5.0 * uv.y) * 0.05;
                     // Objet → monde → caméra → projection à l'écran.
                     gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(pos, 1.0);
                 }
@@ -67,10 +71,13 @@ const loadCustomMaterial = () => {
 
                 void main() {
                     // Distance entre le pixel et le centre des UV.
-                    float circle = length(vec2(0.5) - vUv);
+                    float circle = distance(vec2(0.5), vUv);
+                    // Adoucit le bord entre les rayons 0.29 et 0.5.
+                    circle = 1.0 - smoothstep(0.29, 0.5, circle);
 
-                    // Le rouge augmente avec la distance, le bleu reste à 1.
-                    gl_FragColor = vec4(circle, 0.0, 1.0, 1.0);
+                    // Rouge à l'extérieur, cyan à l'intérieur du disque.
+                    vec3 color = mix(vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 1.0), circle);
+                    gl_FragColor = vec4(color, 1.0);
                 }
             `,
         })
@@ -82,6 +89,14 @@ const loadCustomMaterial = () => {
     plane.updateMatrix();
     console.log(plane);
     scene.add(plane);
+
+    const update = () => {
+        requestAnimationFrame(update);
+        // Convertit les millisecondes en secondes pour animer l'ondulation.
+        const time = performance.now() / 1000;
+        plane.material.uniforms.uTime.value = time * 10.0;
+    };
+    update();
 };
 
 const camera = new PerspectiveCamera();
