@@ -1,5 +1,5 @@
 import './style.css'
-import { WebGLRenderer, PerspectiveCamera, Scene, Mesh, PlaneGeometry, ShaderMaterial } from 'three';
+import { WebGLRenderer, PerspectiveCamera, Scene, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
@@ -17,17 +17,59 @@ height: 100%;
 document.body.append(renderer.domElement)
 
 const scene = new Scene();
+const cubeTime = { value: 0 };
 
 // Les textures du GLB contiennent déjà l'éclairage calculé dans Blender.
 const loadScene = () => {
     const loader = new GLTFLoader();
     loader.load('/Scene_Baked.glb', (gltf) => {
         gltf.scene.traverse((object) => {
-            if (object.isMesh && object.material.name === 'Cube_Baked_Export') {
-                // La texture du petit cube a été calculée avec le deuxième jeu d'UV.
-                object.material.emissiveMap.channel = 1;
-                object.material.needsUpdate = true;
-            }
+            // Applique le shader uniquement aux petits cubes.
+            if (!object.isMesh || object.material.name !== 'Cube_Baked_Export') return;
+
+            const bakedMaterial = object.material;
+            object.geometry.computeBoundingBox();
+            const center = object.geometry.boundingBox.getCenter(new Vector3());
+
+            object.material = new ShaderMaterial({
+                side: bakedMaterial.side,
+                uniforms: {
+                    uTime: cubeTime,
+                    uCenter: { value: center },
+                    uTexture: { value: bakedMaterial.emissiveMap },
+                },
+                vertexShader: `
+                    attribute vec2 uv1;
+                    out vec2 vUv;
+                    uniform float uTime;
+                    uniform vec3 uCenter;
+
+                    void main() {
+                        // Le petit cube utilise son deuxième jeu d'UV.
+                        vUv = uv1;
+                        vec3 pos = position - uCenter;
+                        float c = cos(uTime);
+                        float s = sin(uTime);
+                        // Rotation autour de l'axe Y, au centre du cube.
+                        pos.xz = mat2(c, -s, s, c) * pos.xz;
+                        pos += uCenter;
+                        gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(pos, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    in vec2 vUv;
+                    uniform sampler2D uTexture;
+
+                    void main() {
+                        // Conserve la texture et l'éclairage calculés dans Blender.
+                        gl_FragColor = texture2D(uTexture, vUv);
+                        #include <tonemapping_fragment>
+                        #include <colorspace_fragment>
+                    }
+                `,
+            });
+            // La rotation GPU peut dépasser les limites de la géométrie d'origine.
+            object.frustumCulled = false;
         });
         scene.add(gltf.scene);
     }, undefined, (error) => {
@@ -126,6 +168,8 @@ const onDraw = () => {
 };
 
 const onRender = () => {
+    // Vitesse de rotation : 1 radian par seconde.
+    cubeTime.value = performance.now() / 1000;
     onDraw();
 };
 
@@ -134,5 +178,5 @@ onResize();
 
 renderer.setAnimationLoop(onRender);
 
-// loadScene();
-loadCustomMaterial();
+loadScene();
+// loadCustomMaterial();
