@@ -1,5 +1,5 @@
 import './style.css'
-import { WebGLRenderer, PerspectiveCamera, Scene } from 'three';
+import { WebGLRenderer, PerspectiveCamera, Scene, Mesh, PlaneGeometry, ShaderMaterial } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
@@ -19,19 +19,70 @@ document.body.append(renderer.domElement)
 const scene = new Scene();
 
 // Les textures du GLB contiennent déjà l'éclairage calculé dans Blender.
-const loader = new GLTFLoader();
-loader.load('/Scene_Baked.glb', (gltf) => {
-    gltf.scene.traverse((object) => {
-        if (object.isMesh && object.material.name === 'Cube_Baked_Export') {
-            // La texture du petit cube a été calculée avec le deuxième jeu d'UV.
-            object.material.emissiveMap.channel = 1;
-            object.material.needsUpdate = true;
-        }
+const loadScene = () => {
+    const loader = new GLTFLoader();
+    loader.load('/Scene_Baked.glb', (gltf) => {
+        gltf.scene.traverse((object) => {
+            if (object.isMesh && object.material.name === 'Cube_Baked_Export') {
+                // La texture du petit cube a été calculée avec le deuxième jeu d'UV.
+                object.material.emissiveMap.channel = 1;
+                object.material.needsUpdate = true;
+            }
+        });
+        scene.add(gltf.scene);
+    }, undefined, (error) => {
+        console.error('Impossible de charger la scène :', error);
     });
-    scene.add(gltf.scene);
-}, undefined, (error) => {
-    console.error('Impossible de charger la scène :', error);
-});
+};
+
+const loadCustomMaterial = () => {
+    const plane = new Mesh(
+        new PlaneGeometry(1, 1, 10, 100),
+        new ShaderMaterial({
+            // Applique les transformations de l'objet et la perspective de la caméra.
+            vertexShader: `
+                // Attributs déjà fournis par Three.js :
+                // attribute vec3 position;
+                // attribute vec2 uv;
+                // attribute vec3 normal;
+
+                out vec2 vUv;
+
+                #define PI 3.14
+
+                void main(void) {
+                    // Transmet les coordonnées UV au fragment shader.
+                    vUv = uv;
+                    vec3 pos = position;
+                    // Crée de petites ondulations selon la hauteur du plan.
+                    pos.x += cos(PI * 5.0 * uv.y) * 0.05;
+                    // Objet → monde → caméra → projection à l'écran.
+                    gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(pos, 1.0);
+                }
+            `,
+            // Ce shader donne une couleur à chaque pixel du plan.
+            // vec4 contient rouge, vert, bleu et opacité.
+            fragmentShader: `
+                in vec2 vUv;
+
+                void main() {
+                    // Distance entre le pixel et le centre des UV.
+                    float circle = length(vec2(0.5) - vUv);
+
+                    // Le rouge augmente avec la distance, le bleu reste à 1.
+                    gl_FragColor = vec4(circle, 0.0, 1.0, 1.0);
+                }
+            `,
+        })
+    );
+    // plane.position.x = 0.5;
+    plane.scale.setScalar(2);
+
+    // Met à jour la matrice avec la position et l'échelle du plan.
+    plane.updateMatrix();
+    console.log(plane);
+    scene.add(plane);
+};
 
 const camera = new PerspectiveCamera();
 
@@ -67,3 +118,6 @@ onRender();
 onResize();
 
 renderer.setAnimationLoop(onRender);
+
+// loadScene();
+loadCustomMaterial();
