@@ -1,8 +1,6 @@
+// Trame de Bayer 4x4 calée sur les pixels de l'écran, comme sur les anciennes consoles.
+// Avec le rendu basse résolution, une case de la trame = un gros pixel.
 export const ditherFunctions = /* glsl */ `
-    varying vec3 vDitherPosition;
-
-    const float ditherCellSize = 0.035;
-    const float ditherSteps = 15.0;
     const float bayer[16] = float[16](
          0.0,  8.0,  2.0, 10.0,
         12.0,  4.0, 14.0,  6.0,
@@ -10,24 +8,15 @@ export const ditherFunctions = /* glsl */ `
         15.0,  7.0, 13.0,  5.0
     );
 
-    vec2 projectDither(vec3 position, vec3 normal) {
-        if (normal.x >= max(normal.y, normal.z)) return position.yz;
-        return normal.y >= normal.z ? position.xz : position.xy;
+    float ditherThreshold() {
+        ivec2 cell = ivec2(mod(floor(gl_FragCoord.xy), 4.0));
+        return (bayer[cell.y * 4 + cell.x] + 0.5) / 16.0;
     }
 
-    vec3 ditherToon(vec3 color) {
-        // La trame suit la surface au repos, même quand les ailes tournent ou que le blé se plie.
-        vec3 dx = dFdx(vDitherPosition);
-        vec3 dy = dFdy(vDitherPosition);
-        vec3 normal = abs(cross(dx, dy));
-        vec2 surface = projectDither(vDitherPosition, normal) / ditherCellSize;
-        ivec2 cell = ivec2(mod(floor(surface), 4.0));
-        float threshold = (bayer[cell.y * 4 + cell.x] + 0.5) / 16.0;
-        vec3 quantized = floor(clamp(color, 0.0, 1.0) * ditherSteps + threshold) / ditherSteps;
-
-        // Atténue le motif quand ses cases deviennent trop petites à l'écran.
-        float footprint = max(length(projectDither(dx, normal)), length(projectDither(dy, normal)));
-        float strength = 1.0 - smoothstep(0.5, 1.0, footprint / ditherCellSize);
-        return mix(color, quantized, strength);
+    // Lumière pleine = aplat. Plus c'est sombre, plus il y a de pixels d'ombre dans la trame :
+    // une ombre portée devient un motif de points, et son bord flou un dégradé tramé.
+    vec3 ditherShade(float light) {
+        float coverage = smoothstep(0.8, 0.4, light) * 0.75;
+        return coverage > ditherThreshold() ? vec3(0.42, 0.42, 0.62) : vec3(1.0);
     }
 `;

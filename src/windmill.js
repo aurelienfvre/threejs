@@ -11,8 +11,10 @@ import { setupWind, updateWind } from './windmill/wind.js';
 
 // Caméra, lumières et couleurs reprises de la scène Blender.
 
-const renderer = new WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+// Rendu en basse résolution puis agrandi sans lissage : chaque pixel fait PIXEL_SIZE pixels physiques de l'écran.
+const PIXEL_SIZE = 3;
+const renderer = new WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(devicePixelRatio / PIXEL_SIZE);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = PCFSoftShadowMap;
 const canvas = renderer.domElement;
@@ -22,6 +24,7 @@ position: fixed;
 inset: 0;
 width: 100%;
 height: 100%;
+image-rendering: pixelated;
 `;
 
 document.body.append(renderer.domElement)

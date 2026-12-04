@@ -20,7 +20,7 @@ const toonOutput = /* glsl */ `
     // Lumière reçue, sans la couleur de l'objet (comme le "Shader to RGB" de Blender).
     vec3 received = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(diffuseColor.rgb, vec3(1e-3));
     float light = dot(received, vec3(0.2126, 0.7152, 0.0722));
-    vec3 shade = light < 0.3 ? vec3(0.66, 0.66, 0.8) : (light < 0.65 ? vec3(0.88, 0.88, 0.9) : vec3(1.0));
+    vec3 shade = ditherShade(light);
 
     vec3 hsv = rgb2hsv(max(diffuseColor.rgb, vec3(0.0)));
     hsv.y = clamp(hsv.y * 1.3, 0.0, 1.0);
@@ -47,13 +47,9 @@ const makeToon = (source) => {
         vertexColors: source.vertexColors,
     });
     material.onBeforeCompile = (shader) => {
-        shader.vertexShader = shader.vertexShader
-            .replace('#include <common>', '#include <common>\nvarying vec3 vDitherPosition;')
-            .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDitherPosition = position;');
         shader.fragmentShader = shader.fragmentShader
             .replace('#include <common>', `#include <common>\n${toonFunctions}\n${ditherFunctions}`)
-            .replace('#include <opaque_fragment>', toonOutput)
-            .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\ngl_FragColor.rgb = ditherToon(gl_FragColor.rgb);');
+            .replace('#include <opaque_fragment>', toonOutput);
     };
     return material;
 };
