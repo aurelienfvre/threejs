@@ -82,7 +82,7 @@ renderer.setAnimationLoop(() => {
 
 const loadWindmill = async () => {
     const gltfLoader = new GLTFLoader();
-    const { scene: glb, animations } = await gltfLoader.loadAsync('/windmill.glb');
+    const { scene: glb, animations } = await gltfLoader.loadAsync(`${import.meta.env.BASE_URL}windmill.glb`);
 
     // Les ailes sont gérées dans sails.js, on ne joue que le vent dans le blé.
     mixer = new AnimationMixer(glb);

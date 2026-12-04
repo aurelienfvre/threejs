@@ -1,4 +1,5 @@
 import { MeshLambertMaterial, MeshBasicMaterial } from 'three';
+import { ditherFunctions } from './dither.js';
 
 // Le groupe "Toon" de Blender réécrit en GLSL : 3 paliers d'ombre, couleur saturée, légère brillance.
 const toonFunctions = /* glsl */ `
@@ -46,9 +47,13 @@ const makeToon = (source) => {
         vertexColors: source.vertexColors,
     });
     material.onBeforeCompile = (shader) => {
+        shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', '#include <common>\nvarying vec3 vDitherPosition;')
+            .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDitherPosition = position;');
         shader.fragmentShader = shader.fragmentShader
-            .replace('#include <common>', `#include <common>\n${toonFunctions}`)
-            .replace('#include <opaque_fragment>', toonOutput);
+            .replace('#include <common>', `#include <common>\n${toonFunctions}\n${ditherFunctions}`)
+            .replace('#include <opaque_fragment>', toonOutput)
+            .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\ngl_FragColor.rgb = ditherToon(gl_FragColor.rgb);');
     };
     return material;
 };
