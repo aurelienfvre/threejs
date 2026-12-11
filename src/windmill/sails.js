@@ -1,4 +1,5 @@
 import { Raycaster, Vector2, Mesh, CircleGeometry, MeshBasicMaterial } from 'three';
+import { play } from './audio.js';
 
 const MAX_SPEED = 22;
 
@@ -11,6 +12,7 @@ const pointer = new Vector2();
 
 // 0 quand les ailes tournent normalement, 1 quand elles sont à fond.
 export const getWind = () => (speed - 1) / (MAX_SPEED - 1);
+export const getSpeed = () => speed;
 
 export const setupSails = (glb, camera, canvas) => {
     hub = glb.getObjectByName('Mill_Hub');
@@ -41,7 +43,10 @@ export const setupSails = (glb, camera, canvas) => {
     canvas.addEventListener('pointerdown', (event) => (downAt = { x: event.clientX, y: event.clientY }));
     canvas.addEventListener('pointerup', (event) => {
         if (!downAt || Math.hypot(event.clientX - downAt.x, event.clientY - downAt.y) > 5) return;
-        if (hitsMill(event)) speed = Math.min(speed + 3, MAX_SPEED);
+        if (!hitsMill(event)) return;
+        speed = Math.min(speed + 3, MAX_SPEED);
+        // Tout petit « fwip » d'air, volontairement très bas.
+        play('mill-push', { volume: 0.5 });
     });
     canvas.addEventListener('pointermove', (event) => {
         canvas.style.cursor = hitsMill(event) ? 'pointer' : '';

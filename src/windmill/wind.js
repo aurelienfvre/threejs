@@ -5,7 +5,6 @@ const tilt = new Quaternion();
 const random = (min, max) => min + Math.random() * (max - min);
 
 const trees = [];
-const bales = [];
 let wheat = null;
 let time = 0;
 
@@ -41,10 +40,16 @@ const feel = (item, wind, delta) => {
     return item.felt * item.exposure * gust;
 };
 
+let hubPosition = null;
+let front = null;
+
+// Pour les objets qui se déplacent (les bottes de foin) : direction, exposition et retard du vent à cet endroit.
+export const windAt = (position) => windFor(position, hubPosition, front);
+
 export const setupWind = (glb) => {
     const hub = glb.getObjectByName('Mill_Hub');
-    const hubPosition = hub.getWorldPosition(new Vector3());
-    const front = new Vector3(1, 0, 0).applyQuaternion(hub.getWorldQuaternion(new Quaternion())).setY(0).normalize();
+    hubPosition = hub.getWorldPosition(new Vector3());
+    front = new Vector3(1, 0, 0).applyQuaternion(hub.getWorldQuaternion(new Quaternion())).setY(0).normalize();
 
     glb.children.forEach((object) => {
         const wind = windFor(object.position, hubPosition, front);
@@ -59,24 +64,6 @@ export const setupWind = (glb) => {
                 // Les grands arbres sont plus lourds, donc plus lents.
                 stiffness: random(4.5, 7) / object.scale.x,
                 damping: random(1.2, 1.8),
-            });
-        }
-
-        if (object.name.startsWith('Hay_Bale')) {
-            // Une botte roule perpendiculairement à son axe (son axe X).
-            const axis = new Vector3(1, 0, 0).applyQuaternion(object.quaternion).setY(0).normalize();
-            const rollDirection = wind.direction.clone().addScaledVector(axis, -wind.direction.dot(axis)).normalize();
-            bales.push({
-                ...wind,
-                object,
-                rest: object.quaternion.clone(),
-                restPosition: object.position.clone(),
-                rollDirection,
-                rollAxis: new Vector3().crossVectors(UP, rollDirection).normalize(),
-                radius: 0.42 * object.scale.x,
-                strength: 1.1 * Math.max(Math.abs(wind.direction.dot(rollDirection)), 0.6),
-                stiffness: 1.2,
-                damping: 2.5,
             });
         }
     });
@@ -97,14 +84,6 @@ export const updateWind = (wind, delta) => {
         spring(tree, feel(tree, wind, delta) * tree.strength, delta);
         tilt.setFromAxisAngle(tree.axis, tree.value);
         tree.object.quaternion.copy(tilt).multiply(tree.rest);
-    });
-
-    bales.forEach((bale) => {
-        spring(bale, feel(bale, wind, delta) * bale.strength, delta);
-        bale.object.position.copy(bale.restPosition).addScaledVector(bale.rollDirection, bale.value);
-        // Rouler sans glisser : angle = distance parcourue / rayon.
-        tilt.setFromAxisAngle(bale.rollAxis, bale.value / bale.radius);
-        bale.object.quaternion.copy(tilt).multiply(bale.rest);
     });
 
     if (wheat) {

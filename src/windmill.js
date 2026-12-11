@@ -6,8 +6,10 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { applyToon } from './windmill/toon.js';
-import { setupSails, updateSails, getWind } from './windmill/sails.js';
+import { setupSails, updateSails, getWind, getSpeed } from './windmill/sails.js';
 import { setupWind, updateWind } from './windmill/wind.js';
+import { setupHay, updateHay } from './windmill/hay.js';
+import { setupAudio, updateAudio } from './windmill/audio.js';
 
 // Caméra, lumières et couleurs reprises de la scène Blender.
 
@@ -79,6 +81,8 @@ renderer.setAnimationLoop(() => {
     updateSails(delta);
     if (mixer) mixer.update(delta);
     updateWind(getWind(), delta);
+    updateHay(getWind(), delta);
+    updateAudio(getWind(), getSpeed(), delta);
     controls.update();
     renderer.render(scene, camera);
 });
@@ -100,8 +104,10 @@ const loadWindmill = async () => {
     applyToon(glb);
     setupSails(glb, camera, canvas);
     setupWind(glb);
+    await setupHay(glb, camera, canvas, controls);
 
     scene.add(glb);
 };
 
 loadWindmill().catch(console.error);
+setupAudio(camera, canvas).catch(console.error);

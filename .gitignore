@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Scripts de fabrication des sons (local, pas besoin pour le jeu)
+sound-design/
