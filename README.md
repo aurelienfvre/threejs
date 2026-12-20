@@ -4,6 +4,18 @@ Un diorama low-poly réalisé avec Blender et Three.js pour l’ECV. Un moulin, 
 
 [Ouvrir la démo](https://moulin-3d.vercel.app)
 
+## Choix du sujet et inspirations
+
+Pour cet exercice de diorama low-poly, j’ai demandé à ChatGPT de me proposer des idées d’interactions. J’ai retenu le moulin parce que l’idée d’accélérer ses ailes et de voir le décor réagir me paraissait ni trop simple ni trop difficile à réaliser.
+
+J’aime le rendu cartoon et le cel shading de jeux comme *Borderlands*, *Dragon Ball FighterZ* et *Dragon Ball Z: Kakarot*. J’avais envie de comprendre comment on obtient ce rendu et de l’essayer sur des modèles low-poly. J’ai découvert le dithering dans une vidéo YouTube. Le motif m’a plu et j’ai voulu voir ce que donnerait son mélange avec le cel shading.
+
+## Modélisation et temps de travail
+
+Dans Blender, j’ai commencé par les arbres, les rochers et les petits éléments du décor. J’ai ensuite modélisé séparément le toit, les fenêtres et les ailes du moulin avant de les assembler. Pour le sol, j’ai combiné des formes carrées et des cubes pour créer une bordure d’herbe en blocs, inspirée de *Minecraft*.
+
+J’ai réalisé le projet pendant les heures de cours et j’y ai consacré environ une à deux heures supplémentaires sur mon temps personnel.
+
 ## Interactions
 
 - Cliquer sur le moulin pour accélérer ses ailes. Le vent fait réagir les arbres et le champ de blé.
