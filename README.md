@@ -1,8 +1,24 @@
-# Le Moulin — diorama interactif
+# Le Moulin
 
-Un diorama low-poly réalisé avec Blender et Three.js pour l’ECV. Un moulin, un champ de blé et quelques arbres composent une petite scène qu’on peut explorer et faire réagir.
+**Diorama interactif low-poly · Blender et Three.js · ECV**
 
-[Ouvrir la démo](https://moulin-3d.vercel.app)
+Fais tourner les ailes du moulin, observe le vent dans le blé et lance les bottes de foin.
+
+[**Ouvrir la démo**](https://moulin-3d.vercel.app) · [Voir le fichier Blender](resources/moulin.blend)
+
+![Vue en plongée du moulin, des arbres et du champ de blé dans la démo interactive](docs/moulin.webp)
+
+## Explorer le diorama
+
+| Action | Commande |
+| --- | --- |
+| Accélérer les ailes et faire réagir le blé et les arbres | Cliquer sur le moulin |
+| Déplacer, poser ou lancer une botte de foin | Saisir la botte, la déplacer puis la relâcher |
+| Tourner autour de la scène | Glisser avec le bouton gauche |
+| Zoomer ou déplacer la vue | Molette ou glisser avec le bouton droit |
+| Couper ou réactiver le son | Appuyer sur `M` |
+
+Le son démarre après la première interaction. Rapier simule la chute et les collisions des bottes de foin.
 
 ## Choix du sujet et inspirations
 
@@ -16,29 +32,11 @@ Dans Blender, j’ai commencé par les arbres, les rochers et les petits éléme
 
 J’ai réalisé le projet pendant les heures de cours et j’y ai consacré environ une à deux heures supplémentaires sur mon temps personnel.
 
-## Interactions
-
-- Cliquer sur le moulin pour accélérer ses ailes. Le vent fait réagir les arbres et le champ de blé.
-- Saisir une botte de foin, la déplacer puis la relâcher pour la poser ou la lancer. Rapier simule sa chute et ses collisions.
-- Glisser avec le bouton gauche pour tourner autour du diorama, utiliser la molette pour zoomer et glisser avec le bouton droit pour déplacer la vue.
-- Appuyer sur `M` pour couper ou réactiver le son. L’ambiance sonore démarre après la première interaction.
-
-## Lancer le projet
-
-Avec Node.js 22.12 ou plus récent :
-
-```bash
-npm ci
-npm run dev
-```
-
-Ouvrir l’adresse affichée par Vite. `npm run build` génère la version de production dans `dist/`.
-
 ## De Blender au navigateur
 
-1. La scène est organisée en collections, notamment pour le moulin, les arbres, le blé et les bottes de foin. Le fichier éditable a été vérifié avec Blender 5.2 et inclut les bibliothèques de nœuds utilisées. [Ouvrir le fichier Blender](resources/moulin.blend)
-2. Le diorama est exporté en GLB. Three.js charge les maillages et les animations du fichier, puis reprend le cadrage orthographique et l’éclairage de Blender. [Voir le fichier exporté](public/windmill.glb)
-3. Le code web anime les ailes, les réactions au vent et la physique des bottes. Les effets sonores suivent les interactions. [Voir le code de la scène](src/windmill.js) · [Voir les sons](public/sfx/)
+1. **Modéliser.** La scène est organisée en collections, notamment pour le moulin, les arbres, le blé et les bottes de foin. Le fichier éditable a été vérifié avec Blender 5.2 et inclut les bibliothèques de nœuds utilisées.
+2. **Exporter.** Three.js charge les maillages et les animations du GLB, puis reprend le cadrage orthographique et l’éclairage de Blender. [Voir le fichier exporté](public/windmill.glb)
+3. **Animer.** Le code web anime les ailes, les réactions au vent et la physique des bottes. Les effets sonores suivent les interactions. [Voir le code de la scène](src/windmill.js) · [Voir les sons](public/sfx/)
 
 ## Rendu et difficultés techniques
 
@@ -47,3 +45,14 @@ Le style associe des aplats de couleur, des contours noirs et des ombres tramée
 Le réglage de la trame a demandé plusieurs essais pour que ses motifs restent lisibles sur les petites surfaces du diorama. Pour la boucle du blé, les pistes du clip sont recalées dans Three.js afin d’éviter le petit arrêt dû au décalage entre la première image de Blender et le début du clip exporté.
 
 Le rendu basse résolution participe à l’esthétique rétro et réduit le nombre de pixels calculés par image. Les matériaux web sont réutilisés pour les maillages associés au même matériau Blender, et le pas de temps des animations est plafonné au retour d’un onglet en arrière-plan.
+
+## Lancer le projet en local
+
+Utiliser Node.js 22.12 ou plus récent.
+
+```bash
+npm ci
+npm run dev
+```
+
+Ouvrir l’adresse affichée par Vite. `npm run build` génère la version de production dans `dist/`.
